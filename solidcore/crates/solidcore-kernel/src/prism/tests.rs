@@ -25,7 +25,7 @@ use super::profile::{
     Region2, Seg2,
 };
 use super::read::{
-    arc_before_line, circular_boundary, planar_curves, planar_pieces, PlanarPiece, Run,
+    arc_before_line, circular_boundary, planar_curves, planar_pieces, short_line, PlanarPiece, Run,
 };
 use super::sheet::{region_loops, sheet_regions, weld_lines};
 use crate::boolean::api_brep::{boolean_2d, Boolean2dOutcome};
@@ -5513,4 +5513,23 @@ fn regions_overlap_thin_regions_touching_along_an_edge_share_no_area() {
     assert_ne!(regions_overlap(&low, &high, eps), Some(true));
     let sq = rectangle(p(0.0, 0.0), p(2.0, 2.0));
     assert_eq!(regions_overlap(&sq, &sq.clone(), eps), Some(true));
+}
+
+/// #24489: a line 1e-4 long, under the tolerance, reads as the line between its ends; with an
+/// end that is not a point (NaN), the run's ends are not its vertices, and it is refused.
+#[test]
+fn a_short_line_with_an_end_not_a_point_is_refused() {
+    let k = Kernel::default();
+    let c = Curve::from(crate::curve::line::Line::from_points(
+        crate::math::Vec3::ZERO,
+        crate::math::Vec3::new(1e-4, 0.0, 0.0),
+        3,
+    ));
+    let r = run(&k, &c, c.natural_interval(), true);
+    assert!(short_line(&k, &r, &xy(), 2.6e-4).is_some());
+    for end in 0..2 {
+        let mut bad = run(&k, &c, c.natural_interval(), true);
+        bad.ends[end].x = f64::NAN;
+        assert!(short_line(&k, &bad, &xy(), 2.6e-4).is_none(), "end {end}");
+    }
 }

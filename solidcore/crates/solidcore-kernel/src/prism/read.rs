@@ -386,6 +386,7 @@ pub fn short_line(k: &Kernel, run: &Run, frame: &Frame, tol: f64) -> Option<Seg2
     let finite = |p: Point3| p.x.is_finite() && p.y.is_finite() && p.z.is_finite();
     if !finite(a3)
         || !finite(b3)
+        || !run.ends.iter().all(|p| finite(*p))
         || a3.distance(run.ends[0]) > tol
         || b3.distance(run.ends[1]) > tol
     {
